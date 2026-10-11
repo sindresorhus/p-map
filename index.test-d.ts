@@ -1,4 +1,4 @@
-import {expectType, expectAssignable, expectNotAssignable, expectError} from 'tsd';
+import {expectTypeOf, expectError} from 'nz';
 import pMap, {pMapIterable, pMapSettled, pMapKeyed, pMapSettledKeyed, type Options, type SettledOptions, type IterableOptions, type Mapper, type KeyedMapper, pMapSkip, pMapStop} from './index.js';
 
 const sites = [
@@ -46,58 +46,58 @@ const asyncSyncMapper = async (site: string, index: number): Promise<string> =>
 const multiResultTypeMapper = async (site: string, index: number): Promise<string | number> =>
 	index > 1 ? site.length : site;
 
-expectAssignable<Mapper>(asyncMapper);
-expectAssignable<Mapper<string, string>>(asyncMapper);
-expectAssignable<Mapper>(asyncSyncMapper);
-expectAssignable<Mapper<string, string | Promise<string>>>(asyncSyncMapper);
-expectAssignable<Mapper>(multiResultTypeMapper);
-expectAssignable<Mapper<string, string | number>>(multiResultTypeMapper);
+expectTypeOf(asyncMapper).toBeAssignableTo<Mapper>();
+expectTypeOf(asyncMapper).toBeAssignableTo<Mapper<string, string>>();
+expectTypeOf(asyncSyncMapper).toBeAssignableTo<Mapper>();
+expectTypeOf(asyncSyncMapper).toBeAssignableTo<Mapper<string, string | Promise<string>>>();
+expectTypeOf(multiResultTypeMapper).toBeAssignableTo<Mapper>();
+expectTypeOf(multiResultTypeMapper).toBeAssignableTo<Mapper<string, string | number>>();
 
-expectAssignable<Options>({});
-expectAssignable<Options>({concurrency: 0});
-expectAssignable<Options>({stopOnError: false});
+({}) satisfies Options;
+({concurrency: 0}) satisfies Options;
+({stopOnError: false}) satisfies Options;
 
-expectType<Promise<string[]>>(pMap(sites, asyncMapper));
-expectType<Promise<string[]>>(pMap(sites, asyncMapper, {concurrency: 2}));
+expectTypeOf(pMap(sites, asyncMapper)).toBe<Promise<string[]>>();
+expectTypeOf(pMap(sites, asyncMapper, {concurrency: 2})).toBe<Promise<string[]>>();
 
-expectType<Promise<string[]>>(pMap(sites, asyncSyncMapper));
-expectType<Promise<Array<string | number>>>(pMap(sites, multiResultTypeMapper));
+expectTypeOf(pMap(sites, asyncSyncMapper)).toBe<Promise<string[]>>();
+expectTypeOf(pMap(sites, multiResultTypeMapper)).toBe<Promise<Array<string | number>>>();
 
-expectType<Promise<string[]>>(pMap(sites, (site: string) => site));
-expectType<Promise<number[]>>(pMap(sites, (site: string) => site.length));
+expectTypeOf(pMap(sites, (site: string) => site)).toBe<Promise<string[]>>();
+expectTypeOf(pMap(sites, (site: string) => site.length)).toBe<Promise<number[]>>();
 
-expectType<Promise<number[]>>(pMap(numbers, (number: number) => number * 2));
+expectTypeOf(pMap(numbers, (number: number) => number * 2)).toBe<Promise<number[]>>();
 
-expectType<Promise<number[]>>(pMap(numbers, (number: number) => {
+expectTypeOf(pMap(numbers, (number: number) => {
 	if (number % 2 === 0) {
 		return number * 2;
 	}
 
 	return pMapSkip;
-}));
+})).toBe<Promise<number[]>>();
 
-expectType<AsyncIterable<string>>(pMapIterable(sites, asyncMapper));
-expectType<AsyncIterable<string>>(pMapIterable(sitesWithPromises, asyncMapper));
-expectType<AsyncIterable<string>>(pMapIterable(sitesAsyncIterable, asyncMapper));
-expectType<AsyncIterable<string>>(pMapIterable(sitesAsyncIterableWithPromises, asyncMapper));
+expectTypeOf(pMapIterable(sites, asyncMapper)).toBe<AsyncIterable<string>>();
+expectTypeOf(pMapIterable(sitesWithPromises, asyncMapper)).toBe<AsyncIterable<string>>();
+expectTypeOf(pMapIterable(sitesAsyncIterable, asyncMapper)).toBe<AsyncIterable<string>>();
+expectTypeOf(pMapIterable(sitesAsyncIterableWithPromises, asyncMapper)).toBe<AsyncIterable<string>>();
 
 // A readonly tuple input keeps the literal types.
-expectType<Promise<Array<'a' | 'b'>>>(pMap(['a', 'b'] as const, async (site: 'a' | 'b') => site));
+expectTypeOf(pMap(['a', 'b'] as const, async (site: 'a' | 'b') => site)).toBe<Promise<Array<'a' | 'b'>>>();
 
 // A Set input.
-expectType<Promise<number[]>>(pMap(new Set([1, 2]), async (value: number) => value * 2));
+expectTypeOf(pMap(new Set([1, 2]), async (value: number) => value * 2)).toBe<Promise<number[]>>();
 
 // A Map input, destructured in the mapper.
-expectType<Promise<string[]>>(pMap(new Map([['a', 1]]), async ([key, value]: [string, number]) => `${key}${value}`));
+expectTypeOf(pMap(new Map([['a', 1]]), async ([key, value]: [string, number]) => `${key}${value}`)).toBe<Promise<string[]>>();
 
 // An async iterable that yields promises.
-expectType<Promise<number[]>>(pMap(sitesAsyncIterableWithPromises, async (site: string) => site.length));
+expectTypeOf(pMap(sitesAsyncIterableWithPromises, async (site: string) => site.length)).toBe<Promise<number[]>>();
 
 // A mapper that can return pMapStop.
 const stopMapper = async (site: string) => (site.length > 20 ? pMapStop : site);
-expectAssignable<Mapper<string, string>>(stopMapper);
-expectType<Promise<string[]>>(pMap(sites, stopMapper));
-expectType<AsyncIterable<string>>(pMapIterable(sites, stopMapper));
+expectTypeOf(stopMapper).toBeAssignableTo<Mapper<string, string>>();
+expectTypeOf(pMap(sites, stopMapper)).toBe<Promise<string[]>>();
+expectTypeOf(pMapIterable(sites, stopMapper)).toBe<AsyncIterable<string>>();
 
 // A mapper that can return both pMapSkip and pMapStop.
 const skipAndStopMapper = async (number: number) => {
@@ -108,16 +108,16 @@ const skipAndStopMapper = async (number: number) => {
 	return number > 1 ? pMapStop : number;
 };
 
-expectType<Promise<number[]>>(pMap(numbers, skipAndStopMapper));
-expectType<AsyncIterable<number>>(pMapIterable(numbers, skipAndStopMapper));
+expectTypeOf(pMap(numbers, skipAndStopMapper)).toBe<Promise<number[]>>();
+expectTypeOf(pMapIterable(numbers, skipAndStopMapper)).toBe<AsyncIterable<number>>();
 
 // A mapper that always returns pMapSkip.
-expectType<Promise<string[]>>(pMap(sites, async site => (site.length > 0 ? pMapSkip : site)));
+expectTypeOf(pMap(sites, async site => (site.length > 0 ? pMapSkip : site))).toBe<Promise<string[]>>();
 
 // `backpressure` and `preserveOrder` are pMapIterable only.
 expectError(pMap(sites, asyncMapper, {backpressure: 2}));
 expectError(pMap(sites, asyncMapper, {preserveOrder: false}));
-expectType<AsyncIterable<string>>(pMapIterable(sites, asyncMapper, {preserveOrder: false}));
+expectTypeOf(pMapIterable(sites, asyncMapper, {preserveOrder: false})).toBe<AsyncIterable<string>>();
 expectError(pMapIterable(sites, asyncMapper, {preserveOrder: 'false'}));
 
 // `stopOnError` and `signal` are pMap only.
@@ -129,10 +129,10 @@ const voidMapper = async (number: number) => {
 	await Promise.resolve();
 };
 
-expectType<Promise<void[]>>(pMap(numbers, voidMapper));
+expectTypeOf(pMap(numbers, voidMapper)).toBe<Promise<void[]>>();
 
 // A mapper that returns a promise of a skip.
-expectType<Promise<string[]>>(pMap(sites, async site => (site.length > 3 ? pMapSkip : site)));
+expectTypeOf(pMap(sites, async site => (site.length > 3 ? pMapSkip : site))).toBe<Promise<string[]>>();
 
 // An input that is already async iterable, not promise yielding.
 const asyncNumbers: AsyncIterable<number> = {
@@ -140,11 +140,11 @@ const asyncNumbers: AsyncIterable<number> = {
 		yield 1;
 	},
 };
-expectType<Promise<string[]>>(pMap(asyncNumbers, async number => `${number}`));
+expectTypeOf(pMap(asyncNumbers, async number => `${number}`)).toBe<Promise<string[]>>();
 
 // A readonly array input.
 const readonlyNumbers: readonly number[] = [1, 2];
-expectType<Promise<number[]>>(pMap(readonlyNumbers, async number => number));
+expectTypeOf(pMap(readonlyNumbers, async number => number)).toBe<Promise<number[]>>();
 
 // Options with an unknown key are rejected.
 expectError(pMap(sites, asyncMapper, {concurrency: 2, nope: true}));
@@ -157,29 +157,29 @@ expectError(pMap(sites, asyncMapper, {concurrency: '2'}));
 expectError(pMap(numbers, async (site: string) => site));
 
 // `pMapIterable` infers the same way.
-expectType<AsyncIterable<void>>(pMapIterable(numbers, voidMapper));
-expectType<AsyncIterable<string>>(pMapIterable(asyncNumbers, async number => `${number}`));
+expectTypeOf(pMapIterable(numbers, voidMapper)).toBe<AsyncIterable<void>>();
+expectTypeOf(pMapIterable(asyncNumbers, async number => `${number}`)).toBe<AsyncIterable<string>>();
 
 // `pMapSettled` resolves with the same results as `Promise.allSettled`.
-expectType<Promise<Array<PromiseSettledResult<string>>>>(pMapSettled(sites, asyncMapper));
-expectType<Promise<Array<PromiseSettledResult<string>>>>(pMapSettled(sitesWithPromises, asyncMapper, {concurrency: 2}));
-expectType<Promise<Array<PromiseSettledResult<number>>>>(pMapSettled(sitesAsyncIterable, async site => site.length));
-expectType<Promise<Array<PromiseSettledResult<string | number>>>>(pMapSettled(sites, multiResultTypeMapper));
-expectType<Promise<Array<PromiseSettledResult<number>>>>(pMapSettled(numbers, skipAndStopMapper));
-expectType<Promise<Array<PromiseSettledResult<number>>>>(pMapSettled(numbers, async number => number, {signal: new AbortController().signal}));
+expectTypeOf(pMapSettled(sites, asyncMapper)).toBe<Promise<Array<PromiseSettledResult<string>>>>();
+expectTypeOf(pMapSettled(sitesWithPromises, asyncMapper, {concurrency: 2})).toBe<Promise<Array<PromiseSettledResult<string>>>>();
+expectTypeOf(pMapSettled(sitesAsyncIterable, async site => site.length)).toBe<Promise<Array<PromiseSettledResult<number>>>>();
+expectTypeOf(pMapSettled(sites, multiResultTypeMapper)).toBe<Promise<Array<PromiseSettledResult<string | number>>>>();
+expectTypeOf(pMapSettled(numbers, skipAndStopMapper)).toBe<Promise<Array<PromiseSettledResult<number>>>>();
+expectTypeOf(pMapSettled(numbers, async number => number, {signal: new AbortController().signal})).toBe<Promise<Array<PromiseSettledResult<number>>>>();
 
 // The results narrow on `status`.
 const settledResults = await pMapSettled(numbers, async number => `${number}`);
 for (const result of settledResults) {
 	if (result.status === 'fulfilled') {
-		expectType<string>(result.value);
+		expectTypeOf(result.value).toBe<string>();
 	} else {
-		expectType<any>(result.reason);
+		expectTypeOf(result.reason).toBe<any>();
 	}
 }
 
 // `pMapSettled` never rejects for a mapper error, so `stopOnError` does not apply, and neither do the `pMapIterable` options.
-expectAssignable<SettledOptions>({concurrency: 2});
+({concurrency: 2}) satisfies SettledOptions;
 expectError(pMapSettled(sites, asyncMapper, {stopOnError: false}));
 expectError(pMapSettled(sites, asyncMapper, {backpressure: 2}));
 expectError(pMapSettled(sites, asyncMapper, {preserveOrder: false}));
@@ -191,8 +191,8 @@ const keyedInput = {
 	count: 1,
 };
 
-expectType<Promise<{user: number; count: number}>>(pMapKeyed(keyedInput, async value => `${value}`.length));
-expectType<Promise<{user: string | number; count: string | number}>>(pMapKeyed(keyedInput, value => value));
+expectTypeOf(pMapKeyed(keyedInput, async value => `${value}`.length)).toBe<Promise<{user: number; count: number}>>();
+expectTypeOf(pMapKeyed(keyedInput, value => value)).toBe<Promise<{user: string | number; count: string | number}>>();
 
 // The mapper gets the awaited values and the keys, with a number key as a string.
 const symbolKey = Symbol('symbolKey');
@@ -203,33 +203,33 @@ const mixedKeyInput = {
 };
 
 await pMapKeyed(mixedKeyInput, (value, key) => {
-	expectType<string | boolean | number>(value);
-	expectType<'name' | '1' | typeof symbolKey>(key);
+	expectTypeOf(value).toBe<string | boolean | number>();
+	expectTypeOf(key).toBe<'name' | '1' | typeof symbolKey>();
 	return value;
 });
 
-expectAssignable<KeyedMapper<typeof keyedInput, string>>(async (value: string | number, key: 'user' | 'count') => `${key}${value}`);
+expectTypeOf(async (value: string | number, key: 'user' | 'count') => `${key}${value}`).toBeAssignableTo<KeyedMapper<typeof keyedInput, string>>();
 
 // A readonly input gives a mutable result, like `Promise.allKeyed`.
-expectType<Promise<{a: number}>>(pMapKeyed({a: 1} as const, value => value * 2));
+expectTypeOf(pMapKeyed({a: 1} as const, value => value * 2)).toBe<Promise<{a: number}>>();
 
 // An index signature.
 const record: Record<string, Promise<number>> = {};
-expectType<Promise<Record<string, string>>>(pMapKeyed(record, value => `${value}`));
+expectTypeOf(pMapKeyed(record, value => `${value}`)).toBe<Promise<Record<string, string>>>();
 
 // A mapper that can return `pMapSkip` or `pMapStop` makes the keys optional.
-expectType<Promise<{user?: string | number; count?: string | number}>>(pMapKeyed(keyedInput, async value => (value === 1 ? pMapSkip : value)));
-expectType<Promise<{user?: string | number; count?: string | number}>>(pMapKeyed(keyedInput, value => (value === 1 ? pMapStop : value)));
+expectTypeOf(pMapKeyed(keyedInput, async value => (value === 1 ? pMapSkip : value))).toBe<Promise<{user?: string | number; count?: string | number}>>();
+expectTypeOf(pMapKeyed(keyedInput, value => (value === 1 ? pMapStop : value))).toBe<Promise<{user?: string | number; count?: string | number}>>();
 
-expectType<Promise<{user: number}>>(pMapKeyed({user: 1}, value => value, {concurrency: 2, stopOnError: false, signal: new AbortController().signal}));
+expectTypeOf(pMapKeyed({user: 1}, value => value, {concurrency: 2, stopOnError: false, signal: new AbortController().signal})).toBe<Promise<{user: number}>>();
 
 // `pMapSettledKeyed` gives the same results as `Promise.allSettledKeyed`.
-expectType<Promise<{user: PromiseSettledResult<number>; count: PromiseSettledResult<number>}>>(pMapSettledKeyed(keyedInput, async value => `${value}`.length));
-expectType<Promise<{user?: PromiseSettledResult<string | number>; count?: PromiseSettledResult<string | number>}>>(pMapSettledKeyed(keyedInput, value => (value === 1 ? pMapSkip : value)));
+expectTypeOf(pMapSettledKeyed(keyedInput, async value => `${value}`.length)).toBe<Promise<{user: PromiseSettledResult<number>; count: PromiseSettledResult<number>}>>();
+expectTypeOf(pMapSettledKeyed(keyedInput, value => (value === 1 ? pMapSkip : value))).toBe<Promise<{user?: PromiseSettledResult<string | number>; count?: PromiseSettledResult<string | number>}>>();
 
 const settledKeyed = await pMapSettledKeyed({user: 1}, async value => `${value}`);
 if (settledKeyed.user.status === 'fulfilled') {
-	expectType<string>(settledKeyed.user.value);
+	expectTypeOf(settledKeyed.user.value).toBe<string>();
 }
 
 // The input must be an object, and the options are those of `pMap` and `pMapSettled`.
@@ -255,22 +255,22 @@ expectError(pMapSettledKeyed(new Set([1]), value => value));
 const objectKey = {id: 1};
 const keyedMap = new Map<{id: number} | string, Promise<number> | number>([[objectKey, Promise.resolve(1)], ['b', 2]]);
 
-expectType<Promise<Map<{id: number} | string, string>>>(pMapKeyed(keyedMap, async value => `${value}`));
-expectType<Promise<Map<{id: number} | string, number>>>(pMapKeyed(keyedMap, value => (value > 1 ? pMapSkip : value)));
-expectType<Promise<Map<{id: number} | string, PromiseSettledResult<string>>>>(pMapSettledKeyed(keyedMap, async value => `${value}`));
-expectType<Promise<Map<string, number>>>(pMapKeyed(new Map([['a', 1]]) as ReadonlyMap<string, number>, value => value));
+expectTypeOf(pMapKeyed(keyedMap, async value => `${value}`)).toBe<Promise<Map<{id: number} | string, string>>>();
+expectTypeOf(pMapKeyed(keyedMap, value => (value > 1 ? pMapSkip : value))).toBe<Promise<Map<{id: number} | string, number>>>();
+expectTypeOf(pMapSettledKeyed(keyedMap, async value => `${value}`)).toBe<Promise<Map<{id: number} | string, PromiseSettledResult<string>>>>();
+expectTypeOf(pMapKeyed(new Map([['a', 1]]) as ReadonlyMap<string, number>, value => value)).toBe<Promise<Map<string, number>>>();
 
 await pMapKeyed(keyedMap, (value, key) => {
-	expectType<number>(value);
-	expectType<{id: number} | string>(key);
+	expectTypeOf(value).toBe<number>();
+	expectTypeOf(key).toBe<{id: number} | string>();
 	return value;
 });
 
-expectAssignable<KeyedMapper<typeof keyedMap, string>>((value: number, key: {id: number} | string) => `${value}`);
+expectTypeOf((value: number, key: {id: number} | string) => `${value}`).toBeAssignableTo<KeyedMapper<typeof keyedMap, string>>();
 
 // A mapper that returns `any`, like `response.json()`, keeps the keys required.
 declare function getJson(): Promise<any>;
-expectType<Promise<{user: any; posts: any}>>(pMapKeyed({user: 'a', posts: 'b'}, async () => getJson()));
+expectTypeOf(pMapKeyed({user: 'a', posts: 'b'}, async () => getJson())).toBe<Promise<{user: any; posts: any}>>();
 
 // A generic caller can forward its input.
 // eslint-disable-next-line @typescript-eslint/ban-types
@@ -278,29 +278,29 @@ async function forwardKeyed<Input extends object>(input: Input) {
 	return pMapKeyed(input, value => value);
 }
 
-expectType<{a: number}>(await forwardKeyed({a: 1}));
+expectTypeOf(await forwardKeyed({a: 1})).toBe<{a: number}>();
 
 async function forwardUrls<Urls extends Record<string, string>>(urls: Urls) {
 	return pMapSettledKeyed(urls, async url => url.length);
 }
 
-expectType<{a: PromiseSettledResult<number>}>(await forwardUrls({a: 'x'}));
+expectTypeOf(await forwardUrls({a: 'x'})).toBe<{a: PromiseSettledResult<number>}>();
 
 // A union input maps each member.
 declare const unionInput: {a: number} | {b: Promise<string>};
-expectType<Promise<{a: boolean} | {b: boolean}>>(pMapKeyed(unionInput, value => typeof value === 'number'));
+expectTypeOf(pMapKeyed(unionInput, value => typeof value === 'number')).toBe<Promise<{a: boolean} | {b: boolean}>>();
 await pMapKeyed(unionInput, (value, key) => {
-	expectType<number | string>(value);
-	expectType<'a' | 'b'>(key);
+	expectTypeOf(value).toBe<number | string>();
+	expectTypeOf(key).toBe<'a' | 'b'>();
 	return value;
 });
 
 // A readonly input with a skip gives mutable optional keys.
-expectType<Promise<{a?: number}>>(pMapKeyed({a: 1} as const, value => (value > 0 ? pMapSkip : value * 2)));
+expectTypeOf(pMapKeyed({a: 1} as const, value => (value > 0 ? pMapSkip : value * 2))).toBe<Promise<{a?: number}>>();
 
 // A function with properties is still an object.
 const functionWithProperties = Object.assign(() => 1, {a: 1});
-expectType<Promise<{a: number}>>(pMapKeyed(functionWithProperties, value => value));
+expectTypeOf(pMapKeyed(functionWithProperties, value => value)).toBe<Promise<{a: number}>>();
 
 // Generators and async generators are iterables like any other.
 function * numberGenerator(): Generator<number> {
@@ -312,75 +312,75 @@ async function * stringAsyncGenerator() {
 	yield 'a';
 }
 
-expectType<Promise<string[]>>(pMap(numberGenerator(), number => `${number}`));
-expectType<Promise<number[]>>(pMap(stringAsyncGenerator(), string => string.length));
-expectType<AsyncIterable<number>>(pMapIterable(numberGenerator(), number => number * 2));
-expectType<AsyncIterable<string>>(pMapIterable(stringAsyncGenerator(), async string => string));
-expectType<Promise<Array<PromiseSettledResult<number>>>>(pMapSettled(numberGenerator(), number => number));
-expectType<Promise<Array<PromiseSettledResult<string>>>>(pMapSettled(stringAsyncGenerator(), string => string));
+expectTypeOf(pMap(numberGenerator(), number => `${number}`)).toBe<Promise<string[]>>();
+expectTypeOf(pMap(stringAsyncGenerator(), string => string.length)).toBe<Promise<number[]>>();
+expectTypeOf(pMapIterable(numberGenerator(), number => number * 2)).toBe<AsyncIterable<number>>();
+expectTypeOf(pMapIterable(stringAsyncGenerator(), async string => string)).toBe<AsyncIterable<string>>();
+expectTypeOf(pMapSettled(numberGenerator(), number => number)).toBe<Promise<Array<PromiseSettledResult<number>>>>();
+expectTypeOf(pMapSettled(stringAsyncGenerator(), string => string)).toBe<Promise<Array<PromiseSettledResult<string>>>>();
 
 // A mutable tuple maps over the union of its element types, and the mapper gets the index as a number.
 const mixedTuple: [string, number] = ['a', 1];
 await pMap(mixedTuple, (element, index) => {
-	expectType<string | number>(element);
-	expectType<number>(index);
+	expectTypeOf(element).toBe<string | number>();
+	expectTypeOf(index).toBe<number>();
 	return element;
 });
-expectType<Promise<Array<string | number>>>(pMap(mixedTuple, element => element));
-expectType<AsyncIterable<string | number>>(pMapIterable(mixedTuple, element => element));
+expectTypeOf(pMap(mixedTuple, element => element)).toBe<Promise<Array<string | number>>>();
+expectTypeOf(pMapIterable(mixedTuple, element => element)).toBe<AsyncIterable<string | number>>();
 
 // `Set`, `Map`, and readonly array inputs for the other functions.
-expectType<AsyncIterable<number>>(pMapIterable(new Set(['a']), value => value.length));
-expectType<AsyncIterable<string>>(pMapIterable(new Map([['a', 1]]), ([key, value]) => `${key}${value}`));
-expectType<Promise<Array<PromiseSettledResult<boolean>>>>(pMapSettled(new Set([1]), value => value > 0));
-expectType<Promise<Array<PromiseSettledResult<number>>>>(pMapSettled(readonlyNumbers, async number => number));
+expectTypeOf(pMapIterable(new Set(['a']), value => value.length)).toBe<AsyncIterable<number>>();
+expectTypeOf(pMapIterable(new Map([['a', 1]]), ([key, value]) => `${key}${value}`)).toBe<AsyncIterable<string>>();
+expectTypeOf(pMapSettled(new Set([1]), value => value > 0)).toBe<Promise<Array<PromiseSettledResult<boolean>>>>();
+expectTypeOf(pMapSettled(readonlyNumbers, async number => number)).toBe<Promise<Array<PromiseSettledResult<number>>>>();
 
 // Explicit generic arguments.
-expectType<Promise<string[]>>(pMap<number, string>(numbers, number => `${number}`));
+expectTypeOf(pMap<number, string>(numbers, number => `${number}`)).toBe<Promise<string[]>>();
 expectError(pMap<number, string>(numbers, number => number));
-expectType<AsyncIterable<string>>(pMapIterable<number, string>(numbers, async number => `${number}`));
-expectType<Promise<Array<PromiseSettledResult<string>>>>(pMapSettled<number, string>(numbers, number => `${number}`));
-expectType<Promise<{a: string}>>(pMapKeyed<{a: number}, string>({a: 1}, value => `${value}`));
+expectTypeOf(pMapIterable<number, string>(numbers, async number => `${number}`)).toBe<AsyncIterable<string>>();
+expectTypeOf(pMapSettled<number, string>(numbers, number => `${number}`)).toBe<Promise<Array<PromiseSettledResult<string>>>>();
+expectTypeOf(pMapKeyed<{a: number}, string>({a: 1}, value => `${value}`)).toBe<Promise<{a: string}>>();
 expectError(pMapKeyed<{a: number}, string>({a: 1}, value => value));
-expectType<Promise<{a: PromiseSettledResult<string>}>>(pMapSettledKeyed<{a: number}, string>({a: 1}, value => `${value}`));
+expectTypeOf(pMapSettledKeyed<{a: number}, string>({a: 1}, value => `${value}`)).toBe<Promise<{a: PromiseSettledResult<string>}>>();
 
 // A mapper that returns a promise or a plain value.
 // eslint-disable-next-line @typescript-eslint/promise-function-async
-expectType<Promise<number[]>>(pMap(numbers, number => (number > 1 ? Promise.resolve(number * 2) : number)));
+expectTypeOf(pMap(numbers, number => (number > 1 ? Promise.resolve(number * 2) : number))).toBe<Promise<number[]>>();
 // eslint-disable-next-line @typescript-eslint/promise-function-async
-expectType<Promise<{a: string}>>(pMapKeyed({a: 1}, value => (value > 1 ? Promise.resolve(`${value}`) : `${value}`)));
+expectTypeOf(pMapKeyed({a: 1}, value => (value > 1 ? Promise.resolve(`${value}`) : `${value}`))).toBe<Promise<{a: string}>>();
 
 // A `pMapSkip` or `pMapStop` from `pMapIterable` and `pMapSettled` is left out of the result type.
-expectType<AsyncIterable<number>>(pMapIterable(numbers, number => (number > 1 ? pMapSkip : number)));
-expectType<Promise<Array<PromiseSettledResult<number>>>>(pMapSettled(numbers, async number => (number > 1 ? pMapStop : number)));
+expectTypeOf(pMapIterable(numbers, number => (number > 1 ? pMapSkip : number))).toBe<AsyncIterable<number>>();
+expectTypeOf(pMapSettled(numbers, async number => (number > 1 ? pMapStop : number))).toBe<Promise<Array<PromiseSettledResult<number>>>>();
 
 // `Mapper` checks the element, the index, and the result.
-expectAssignable<Mapper<number, string>>((element: number, index: number) => `${element}${index}`);
-expectAssignable<Mapper<number, string>>(() => pMapSkip);
-expectAssignable<Mapper<number, string>>(async (element: number) => (element > 1 ? pMapStop : `${element}`));
-expectNotAssignable<Mapper<number, string>>((element: string) => element);
-expectNotAssignable<Mapper<number, string>>((element: number, index: string) => index);
-expectNotAssignable<Mapper<number, string>>((element: number) => element);
+expectTypeOf((element: number, index: number) => `${element}${index}`).toBeAssignableTo<Mapper<number, string>>();
+expectTypeOf(() => pMapSkip).toBeAssignableTo<Mapper<number, string>>();
+expectTypeOf(async (element: number) => (element > 1 ? pMapStop : `${element}`)).toBeAssignableTo<Mapper<number, string>>();
+expectTypeOf((element: string) => element).not.toBeAssignableTo<Mapper<number, string>>();
+expectTypeOf((element: number, index: string) => index).not.toBeAssignableTo<Mapper<number, string>>();
+expectTypeOf((element: number) => element).not.toBeAssignableTo<Mapper<number, string>>();
 
 // `KeyedMapper` checks the value and the key.
-expectAssignable<KeyedMapper<{a: Promise<number>}, string>>((value: number, key: 'a') => `${key}${value}`);
-expectAssignable<KeyedMapper<Map<number, string>, number>>(async (value: string, key: number) => key);
-expectNotAssignable<KeyedMapper<{a: number}, string>>((value: number, key: 'b') => `${key}${value}`);
-expectNotAssignable<KeyedMapper<{a: number}, string>>((value: string) => value);
-expectNotAssignable<KeyedMapper<{a: number}, string>>((value: number) => value);
+expectTypeOf((value: number, key: 'a') => `${key}${value}`).toBeAssignableTo<KeyedMapper<{a: Promise<number>}, string>>();
+expectTypeOf(async (value: string, key: number) => key).toBeAssignableTo<KeyedMapper<Map<number, string>, number>>();
+expectTypeOf((value: number, key: 'b') => `${key}${value}`).not.toBeAssignableTo<KeyedMapper<{a: number}, string>>();
+expectTypeOf((value: string) => value).not.toBeAssignableTo<KeyedMapper<{a: number}, string>>();
+expectTypeOf((value: number) => value).not.toBeAssignableTo<KeyedMapper<{a: number}, string>>();
 
 // A `KeyedMapper` can return `pMapSkip` and `pMapStop`, like a `Mapper`.
-expectAssignable<KeyedMapper<{a: number}, string>>(() => pMapSkip);
-expectAssignable<KeyedMapper<{a: number}, string>>(async (value: number) => (value > 1 ? pMapStop : `${value}`));
+expectTypeOf(() => pMapSkip).toBeAssignableTo<KeyedMapper<{a: number}, string>>();
+expectTypeOf(async (value: number) => (value > 1 ? pMapStop : `${value}`)).toBeAssignableTo<KeyedMapper<{a: number}, string>>();
 
 // A mapper typed as a `KeyedMapper` can return `pMapSkip`, so it makes the keys optional.
 const keyedSkipMapper: KeyedMapper<{a: number; b: number}, number> = value => (value > 1 ? pMapSkip : value);
-expectType<Promise<{a?: number; b?: number}>>(pMapKeyed({a: 1, b: 2}, keyedSkipMapper));
-expectType<Promise<{a?: PromiseSettledResult<number>; b?: PromiseSettledResult<number>}>>(pMapSettledKeyed({a: 1, b: 2}, keyedSkipMapper));
+expectTypeOf(pMapKeyed({a: 1, b: 2}, keyedSkipMapper)).toBe<Promise<{a?: number; b?: number}>>();
+expectTypeOf(pMapSettledKeyed({a: 1, b: 2}, keyedSkipMapper)).toBe<Promise<{a?: PromiseSettledResult<number>; b?: PromiseSettledResult<number>}>>();
 
 // The options of each function.
-expectAssignable<IterableOptions>({concurrency: 2, backpressure: 4, preserveOrder: false});
-expectAssignable<SettledOptions>({concurrency: 2, signal: new AbortController().signal});
+({concurrency: 2, backpressure: 4, preserveOrder: false}) satisfies IterableOptions;
+({concurrency: 2, signal: new AbortController().signal}) satisfies SettledOptions;
 expectError(pMapSettled(sites, asyncMapper, {nope: true}));
 expectError(pMapKeyed(keyedInput, value => value, {nope: true}));
 expectError(pMapKeyed(keyedInput, value => value, {preserveOrder: false}));
@@ -395,11 +395,11 @@ expectError(pMapKeyed(keyedInput, value => value, {concurrency: '2'}));
 expectError(pMapSettledKeyed(keyedInput, value => value, {concurrency: '2'}));
 
 // `signal` is an `AbortSignal` or `undefined`.
-expectType<Promise<string[]>>(pMap(sites, asyncMapper, {signal: undefined}));
+expectTypeOf(pMap(sites, asyncMapper, {signal: undefined})).toBe<Promise<string[]>>();
 expectError(pMap(sites, asyncMapper, {signal: null}));
 expectError(pMap(sites, asyncMapper, {signal: true}));
 expectError(pMapSettled(sites, asyncMapper, {signal: 'abort'}));
-expectType<Promise<{a: PromiseSettledResult<number>}>>(pMapSettledKeyed({a: 1}, value => value, {signal: AbortSignal.abort()}));
+expectTypeOf(pMapSettledKeyed({a: 1}, value => value, {signal: AbortSignal.abort()})).toBe<Promise<{a: PromiseSettledResult<number>}>>();
 expectError(pMapKeyed(keyedInput, value => value, {signal: null}));
 
 // An interface input.
@@ -410,10 +410,10 @@ interface KeyedUser {
 }
 
 declare const keyedUser: KeyedUser;
-expectType<Promise<{name: string; age: string}>>(pMapKeyed(keyedUser, value => `${value}`));
+expectTypeOf(pMapKeyed(keyedUser, value => `${value}`)).toBe<Promise<{name: string; age: string}>>();
 await pMapKeyed(keyedUser, (value, key) => {
-	expectType<string | number>(value);
-	expectType<'name' | 'age'>(key);
+	expectTypeOf(value).toBe<string | number>();
+	expectTypeOf(key).toBe<'name' | 'age'>();
 	return value;
 });
 
@@ -423,87 +423,87 @@ class KeyedPoint {
 	y = Promise.resolve(2);
 }
 
-expectType<Promise<{x: string; y: string}>>(pMapKeyed(new KeyedPoint(), value => `${value}`));
+expectTypeOf(pMapKeyed(new KeyedPoint(), value => `${value}`)).toBe<Promise<{x: string; y: string}>>();
 await pMapKeyed(new KeyedPoint(), (value, key) => {
-	expectType<number>(value);
-	expectType<'x' | 'y'>(key);
+	expectTypeOf(value).toBe<number>();
+	expectTypeOf(key).toBe<'x' | 'y'>();
 	return value;
 });
 
 // A `Record` with symbol, number, and string keys.
 declare const symbolRecord: Record<symbol, Promise<number>>;
-expectType<Promise<Record<symbol, string>>>(pMapKeyed(symbolRecord, value => `${value}`));
+expectTypeOf(pMapKeyed(symbolRecord, value => `${value}`)).toBe<Promise<Record<symbol, string>>>();
 await pMapKeyed(symbolRecord, (value, key) => {
-	expectType<number>(value);
-	expectType<symbol>(key);
+	expectTypeOf(value).toBe<number>();
+	expectTypeOf(key).toBe<symbol>();
 	return value;
 });
 
 declare const numberRecord: Record<number, string>;
-expectType<Promise<Record<number, number>>>(pMapKeyed(numberRecord, value => value.length));
+expectTypeOf(pMapKeyed(numberRecord, value => value.length)).toBe<Promise<Record<number, number>>>();
 await pMapKeyed(numberRecord, (value, key) => {
-	expectType<string>(value);
-	expectType<`${number}`>(key);
+	expectTypeOf(value).toBe<string>();
+	expectTypeOf(key).toBe<`${number}`>();
 	return value;
 });
 
 await pMapKeyed(record, (value, key) => {
-	expectType<number>(value);
-	expectType<string>(key);
+	expectTypeOf(value).toBe<number>();
+	expectTypeOf(key).toBe<string>();
 	return value;
 });
 
 // An optional property stays optional, and the mapper gets `undefined` for it.
 declare const optionalInput: {a?: Promise<number>; b: string};
-expectType<Promise<{a?: string; b: string}>>(pMapKeyed(optionalInput, value => `${value}`));
+expectTypeOf(pMapKeyed(optionalInput, value => `${value}`)).toBe<Promise<{a?: string; b: string}>>();
 await pMapKeyed(optionalInput, value => {
-	expectType<number | string | undefined>(value);
+	expectTypeOf(value).toBe<number | string | undefined>();
 	return value;
 });
 
 // A nested promise is awaited all the way, but a promise inside an object value is not.
 declare const nestedPromiseInput: {a: Promise<Promise<number>>; b: {c: Promise<number>}};
 await pMapKeyed(nestedPromiseInput, value => {
-	expectType<number | {c: Promise<number>}>(value);
+	expectTypeOf(value).toBe<number | {c: Promise<number>}>();
 	return value;
 });
-expectType<Promise<{a: number}>>(pMapKeyed({a: Promise.resolve(Promise.resolve(1))}, value => value));
+expectTypeOf(pMapKeyed({a: Promise.resolve(Promise.resolve(1))}, value => value)).toBe<Promise<{a: number}>>();
 
 // A `Map` with literal keys, and a `Map` subclass, give a `Map`.
 declare const literalKeyMap: Map<'a' | 'b', Promise<number>>;
-expectType<Promise<Map<'a' | 'b', string>>>(pMapKeyed(literalKeyMap, value => `${value}`));
-expectType<Promise<Map<'a' | 'b', PromiseSettledResult<number>>>>(pMapSettledKeyed(literalKeyMap, value => value));
+expectTypeOf(pMapKeyed(literalKeyMap, value => `${value}`)).toBe<Promise<Map<'a' | 'b', string>>>();
+expectTypeOf(pMapSettledKeyed(literalKeyMap, value => value)).toBe<Promise<Map<'a' | 'b', PromiseSettledResult<number>>>>();
 
 class KeyedCustomMap extends Map<string, number> {}
-expectType<Promise<Map<string, string>>>(pMapKeyed(new KeyedCustomMap(), value => `${value}`));
+expectTypeOf(pMapKeyed(new KeyedCustomMap(), value => `${value}`)).toBe<Promise<Map<string, string>>>();
 
 declare const readonlyKeyedMap: ReadonlyMap<symbol, Promise<string>>;
 await pMapKeyed(readonlyKeyedMap, (value, key) => {
-	expectType<string>(value);
-	expectType<symbol>(key);
+	expectTypeOf(value).toBe<string>();
+	expectTypeOf(key).toBe<symbol>();
 	return value;
 });
-expectType<Promise<Map<symbol, PromiseSettledResult<number>>>>(pMapSettledKeyed(readonlyKeyedMap, value => value.length));
+expectTypeOf(pMapSettledKeyed(readonlyKeyedMap, value => value.length)).toBe<Promise<Map<symbol, PromiseSettledResult<number>>>>();
 
 // A union of a `Map` and an object maps each member.
 declare const mapOrObject: Map<string, number> | {a: number};
-expectType<Promise<Map<string, string> | {a: string}>>(pMapKeyed(mapOrObject, value => `${value}`));
+expectTypeOf(pMapKeyed(mapOrObject, value => `${value}`)).toBe<Promise<Map<string, string> | {a: string}>>();
 
 // A `pMapSkip` makes the settled keys optional, and each settled result narrows on `status`.
 const optionalSettledKeyed = await pMapSettledKeyed({a: 1, b: 'b'}, value => (value === 1 ? pMapSkip : value));
-expectType<PromiseSettledResult<string | number> | undefined>(optionalSettledKeyed.a);
+expectTypeOf(optionalSettledKeyed.a).toBe<PromiseSettledResult<string | number> | undefined>();
 
 const narrowedSettledKeyed = await pMapSettledKeyed({a: 1, b: 'b'}, async value => value);
 if (narrowedSettledKeyed.a.status === 'rejected') {
-	expectType<any>(narrowedSettledKeyed.a.reason);
+	expectTypeOf(narrowedSettledKeyed.a.reason).toBe<any>();
 } else {
-	expectType<string | number>(narrowedSettledKeyed.a.value);
+	expectTypeOf(narrowedSettledKeyed.a.value).toBe<string | number>();
 }
 
 const settledKeyedMap = await pMapSettledKeyed(new Map([['a', 1]]), async value => `${value}`);
 const settledKeyedMapEntry = settledKeyedMap.get('a');
 if (settledKeyedMapEntry?.status === 'fulfilled') {
-	expectType<string>(settledKeyedMapEntry.value);
+	expectTypeOf(settledKeyedMapEntry.value).toBe<string>();
 }
 
 // A generic caller can use the values.
@@ -511,40 +511,40 @@ async function doubleKeyed<Input extends Record<string, number>>(input: Input) {
 	return pMapKeyed(input, value => value * 2);
 }
 
-expectType<{a: number; b: number}>(await doubleKeyed({a: 1, b: 2}));
+expectTypeOf(await doubleKeyed({a: 1, b: 2})).toBe<{a: number; b: number}>();
 
 async function wrapElements<Element>(elements: readonly Element[]) {
 	return pMap(elements, async element => [element]);
 }
 
-expectType<number[][]>(await wrapElements([1, 2]));
+expectTypeOf(await wrapElements([1, 2])).toBe<number[][]>();
 
 // `pMapSkip` and `pMapStop` are distinct.
-expectNotAssignable<typeof pMapSkip>(pMapStop);
-expectNotAssignable<typeof pMapStop>(pMapSkip);
+expectTypeOf(pMapStop).not.toBeAssignableTo<typeof pMapSkip>();
+expectTypeOf(pMapSkip).not.toBeAssignableTo<typeof pMapStop>();
 
 // A mapper that only returns `pMapSkip` or `pMapStop` gives an empty result, so its type has no values. Each result goes through a variable first, as an `expectType` around the call would change what TypeScript infers.
 const onlySkipped = pMap(numbers, () => pMapSkip);
-expectType<Promise<never[]>>(onlySkipped);
+expectTypeOf(onlySkipped).toBe<Promise<never[]>>();
 
 const onlySkippedSettled = pMapSettled(numbers, () => pMapSkip);
-expectType<Promise<Array<PromiseSettledResult<never>>>>(onlySkippedSettled);
+expectTypeOf(onlySkippedSettled).toBe<Promise<Array<PromiseSettledResult<never>>>>();
 
 const onlySkippedKeyed = pMapKeyed({a: 1, b: 2}, () => pMapSkip);
-expectType<Promise<{a?: never; b?: never}>>(onlySkippedKeyed);
+expectTypeOf(onlySkippedKeyed).toBe<Promise<{a?: never; b?: never}>>();
 
 const onlyStoppedKeyed = pMapKeyed({a: 1}, () => pMapStop);
-expectType<Promise<{a?: never}>>(onlyStoppedKeyed);
+expectTypeOf(onlyStoppedKeyed).toBe<Promise<{a?: never}>>();
 
 const onlySkippedSettledKeyed = pMapSettledKeyed({a: 1}, () => pMapSkip);
-expectType<Promise<{a?: PromiseSettledResult<never>}>>(onlySkippedSettledKeyed);
+expectTypeOf(onlySkippedSettledKeyed).toBe<Promise<{a?: PromiseSettledResult<never>}>>();
 
 const onlyStoppedSettledKeyed = pMapSettledKeyed({a: 1}, () => pMapStop);
-expectType<Promise<{a?: PromiseSettledResult<never>}>>(onlyStoppedSettledKeyed);
+expectTypeOf(onlyStoppedSettledKeyed).toBe<Promise<{a?: PromiseSettledResult<never>}>>();
 
 const onlySkippedMap = pMapKeyed(new Map([['a', 1]]), () => pMapSkip);
-expectType<Promise<Map<string, never>>>(onlySkippedMap);
+expectTypeOf(onlySkippedMap).toBe<Promise<Map<string, never>>>();
 
 // TypeScript widens the symbol to `symbol` when an async mapper only returns `pMapSkip` or `pMapStop`, as it only keeps it when each part of the expected return type is a promise. This pins that limitation, so a TypeScript version that lifts it shows up here.
 const onlySkippedAsync = pMap(numbers, async () => pMapSkip);
-expectType<Promise<symbol[]>>(onlySkippedAsync);
+expectTypeOf(onlySkippedAsync).toBe<Promise<symbol[]>>();
