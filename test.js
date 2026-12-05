@@ -949,6 +949,71 @@ const drainEventLoop = () => new Promise(resolve => {
 	setImmediate(resolve);
 });
 
+test.serial('pMap - inherited array entries do not count as results or errors', async t => {
+	const firstMapper = createDeferred();
+	const mapperError = new Error('mapper error');
+	let resultBeforeMapperFinished;
+	let error;
+
+	// eslint-disable-next-line no-extend-native
+	Object.defineProperty(Array.prototype, '0', {value: 'inherited', writable: true, configurable: true});
+	try {
+		const mapping = pMap([0, 1], async value => {
+			if (value === 0) {
+				return firstMapper.promise;
+			}
+
+			throw mapperError;
+		}, {stopOnError: false}).catch(error => error);
+
+		resultBeforeMapperFinished = await Promise.race([mapping, drainEventLoop()]);
+		firstMapper.resolve();
+		error = await mapping;
+	} finally {
+		delete Array.prototype[0];
+	}
+
+	t.is(resultBeforeMapperFinished, undefined);
+	t.true(error instanceof AggregateError);
+	t.deepEqual(error.errors, [mapperError]);
+});
+
+// Serial, so no other test runs during the timing.
+test.serial('pMap - settling is linear when the mappers finish in input order with the default concurrency', async t => {
+	// Let the source reach its end before releasing the mappers in input order. This exercises the completion check for every result. The old check repeatedly scanned deleted Set entries in this order. Time only settling, since setup can hide quadratic work.
+	// Allow for slow CI runners.
+	t.timeout(120_000);
+
+	const largeSize = 50_000;
+	const smallSize = largeSize / 8;
+
+	const measure = async size => {
+		const gate = createDeferred();
+		const mapping = pMap(Array.from({length: size}), () => gate.promise);
+
+		await drainEventLoop();
+
+		const end = timeSpan();
+		gate.resolve(0);
+		await mapping;
+		return end();
+	};
+
+	let smallTime = Number.POSITIVE_INFINITY;
+	let largeTime = Number.POSITIVE_INFINITY;
+
+	// Alternate sizes and use the shortest time at each size to reduce noise from warm-up and garbage collection.
+	for (let run = 0; run < 5; run++) {
+		/* eslint-disable no-await-in-loop */
+		smallTime = Math.min(smallTime, await measure(smallSize));
+		largeTime = Math.min(largeTime, await measure(largeSize));
+		/* eslint-enable no-await-in-loop */
+	}
+
+	// Eight times the input means eight times the linear work or sixty-four times the quadratic work. Allow for timing noise.
+	t.true(largeTime < smallTime * 30, `${smallTime} ms for ${smallSize} items, ${largeTime} ms for ${largeSize} items`);
+});
+
 class AsyncTestData {
 	constructor(data) {
 		this.data = data;

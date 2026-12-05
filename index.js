@@ -73,9 +73,10 @@ async function mapConcurrently(
 		let skippedCount = 0;
 		let isResolved = false;
 		let isIterableDone = false;
-		const pendingIndexes = new Set();
 		let doneIndex = Number.POSITIVE_INFINITY;
 		let currentIndex = 0;
+		// The number of elements at the start that have finished. An element below `doneIndex` has finished once its value is in `result` or its error is in `errors`, so this only moves up.
+		let finishedCount = 0;
 		const iterator = getIterator(iterable);
 
 		const signalListener = () => {
@@ -122,17 +123,19 @@ async function mapConcurrently(
 				return;
 			}
 
-			for (const index of pendingIndexes) {
-				if (index < doneIndex) {
-					return;
-				}
+			while (finishedCount < doneIndex && (Object.hasOwn(result, finishedCount) || Object.hasOwn(errors, finishedCount))) {
+				finishedCount++;
+			}
+
+			if (finishedCount < doneIndex) {
+				return;
 			}
 
 			if (!stopOnError) {
 				const collectedErrors = [];
 
 				for (let index = 0; index < Math.min(doneIndex, errors.length); index++) {
-					if (index in errors) {
+					if (Object.hasOwn(errors, index)) {
 						collectedErrors.push(errors[index]);
 					}
 				}
@@ -173,14 +176,11 @@ async function mapConcurrently(
 			// Take the index when the pull starts, not when it resolves, so a source that settles
 			// its `next()` calls out of call order still gets the right position.
 			const index = currentIndex++;
-			pendingIndexes.add(index);
 
 			let nextItem;
 			try {
 				nextItem = await pull();
 			} catch (error) {
-				pendingIndexes.delete(index);
-
 				if (index < doneIndex) {
 					throw error;
 				}
@@ -190,7 +190,6 @@ async function mapConcurrently(
 			}
 
 			if (nextItem.done) {
-				pendingIndexes.delete(index);
 				doneIndex = Math.min(doneIndex, index);
 				isIterableDone = true;
 				settleIfFinished();
@@ -238,7 +237,6 @@ async function mapConcurrently(
 						errors[index] = error;
 					}
 				} finally {
-					pendingIndexes.delete(index);
 					settleIfFinished();
 				}
 
